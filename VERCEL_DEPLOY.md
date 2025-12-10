@@ -1,84 +1,69 @@
-# Deploy no Vercel
+# Deploy no Vercel (Simples)
 
-Este guia mostra como fazer deploy da aplicação no Vercel com Supabase.
+Guia rápido para deployar a aplicação no Vercel com Supabase.
 
 ## Pré-requisitos
 
-- Conta no [Vercel](https://vercel.com) (conectar com GitHub)
-- Projeto Supabase com banco criado (ver `SUPABASE_SETUP_SIMPLE.md`)
-- Connection string do Supabase (`DATABASE_URL`)
+✅ Código no GitHub  
+✅ Conta no [Vercel](https://vercel.com) (pode usar GitHub para login)  
+✅ Supabase configurado com banco criado (ver `SUPABASE_SETUP_SIMPLE.md`)  
 
-## 🚀 Passo 1: Preparar Git
+## 🚀 Deploy em 3 Passos
 
-Certifique-se de que seu código está no GitHub:
-
+### Passo 1: Sincronizar Git
+Envie o código para o GitHub:
 ```bash
 git add .
 git commit -m "Pronto para Vercel"
 git push origin main
 ```
 
-## 🚀 Passo 2: Conectar Vercel
-
+### Passo 2: Conectar Vercel
 1. Acesse [vercel.com](https://vercel.com)
 2. Clique em "Add New" → "Project"
-3. Selecione seu repositório GitHub
+3. Selecione seu repositório no GitHub
 4. Clique em "Import"
 
-## 🚀 Passo 3: Configurar Variáveis de Ambiente
-
-Na tela "Configure Project" do Vercel:
-
-1. Encontre a seção "Environment Variables"
-2. Adicione:
+### Passo 3: Adicionar `DATABASE_URL`
+Na tela "Configure Project":
+1. Role até "Environment Variables"
+2. Adicione uma variável:
    - **Name**: `DATABASE_URL`
-   - **Value**: Cole a connection string do Supabase (ex: `postgresql://[user]:[pass]@[host]:5432/[db]?sslmode=require`)
+   - **Value**: Cole a connection string do Supabase
+     ```
+     postgresql://[user]:[password]@[host]:5432/[database]?sslmode=require
+     ```
 3. Clique em "Add"
+4. Clique em **"Deploy"**
 
-## 🚀 Passo 4: Deploy
+## ✅ Pronto!
 
-1. Clique em "Deploy"
-2. Aguarde (2-5 minutos)
-3. Quando terminar, você terá um URL como `https://seu-projeto.vercel.app`
+Após 2-5 minutos, você terá a aplicação live em `https://seu-projeto.vercel.app` 🎉
 
-## ✅ Verificar Deploy
+## 🔄 Próximas Atualizações
 
-Após o deploy:
-
-1. Abra `https://seu-projeto.vercel.app` no navegador
-2. A aplicação deve carregar
-3. Clique em "Noticias e Eventos" e verifique se os dados aparecem
-
-Se tudo está branco ou com erro, verifique os logs:
-- No dashboard Vercel → Project → Deployments → Click na última versão → Logs
-
-## 📝 Variáveis de Ambiente
-
-- `DATABASE_URL` - Obrigatória (Supabase)
-- `NODE_ENV` - Será automaticamente "production" no Vercel
-
-## 🔄 Atualizações Futuras
-
-Após fazer mudanças no código:
-
+Basta fazer push para main que o Vercel faz deploy automático:
 ```bash
-git add .
-git commit -m "Nova feature"
 git push origin main
 ```
 
-O Vercel fará deploy automaticamente! 🎉
+## 📋 Checklist
 
-## 🆘 Troubleshooting
+- [ ] Código no GitHub
+- [ ] Supabase criado com migration SQL executada
+- [ ] `DATABASE_URL` configurada no Vercel
+- [ ] Deploy realizado
+- [ ] App funcionando em `vercel.app`
 
-**Erro "DATABASE_URL not defined":**
-- Verifique se a variável está configurada no Vercel
-- Redeploy após adicionar a variável
+## 🆘 Se algo der errado
 
-**Erro 404 nas APIs:**
-- Verifique o arquivo `vercel.json`
-- Certifique-se que o banco está criado no Supabase
+**Frontend não carrega:**
+- Verifique os logs: Vercel Dashboard → Project → Deployments → Logs
 
-**Banco não conecta:**
-- Teste a connection string localmente: `DATABASE_URL=[string] npm run dev`
-- Verifique se a migration SQL foi executada no Supabase
+**APIs retornam erro:**
+- Certifique-se que a migration SQL foi executada no Supabase
+- Verifique `DATABASE_URL` está correta
+
+**"DATABASE_URL is not defined":**
+- Adicione a variável no Vercel
+- Redeploy manualmente
