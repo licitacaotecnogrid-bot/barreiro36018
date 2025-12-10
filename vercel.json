@@ -1,0 +1,24 @@
+{
+  "buildCommand": "npm run build && npm run build:server",
+  "outputDirectory": "dist",
+  "env": {
+    "DATABASE_URL": "@database_url",
+    "NODE_ENV": "production"
+  },
+  "functions": {
+    "server/**/*.ts": {
+      "memory": 1024,
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/server/index"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/spa/$1"
+    }
+  ]
+}
