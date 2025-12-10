@@ -1,24 +1,21 @@
 {
-  "buildCommand": "npm run build && npm run build:server",
-  "outputDirectory": "dist",
+  "version": 2,
+  "buildCommand": "npm run build:client",
+  "outputDirectory": "dist/spa",
   "env": {
     "DATABASE_URL": "@database_url",
     "NODE_ENV": "production"
   },
-  "functions": {
-    "server/**/*.ts": {
-      "memory": 1024,
-      "maxDuration": 30
-    }
-  },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/server/index"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/spa/$1"
+      "destination": "http://localhost:3000/api/$1"
     }
-  ]
+  ],
+  "functions": {
+    "api/**/*.js": {
+      "memory": 1024,
+      "maxDuration": 10
+    }
+  }
 }
