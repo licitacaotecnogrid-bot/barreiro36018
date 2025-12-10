@@ -1,25 +1,9 @@
 {
   "version": 2,
   "buildCommand": "npm run build && npm run build:server",
-  "outputDirectory": ".",
+  "outputDirectory": "dist",
   "env": {
     "DATABASE_URL": "@database_url",
     "NODE_ENV": "production"
-  },
-  "routes": [
-    {
-      "src": "/api/(.*)",
-      "dest": "/server/production.mjs"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/spa/$1"
-    }
-  ],
-  "functions": {
-    "server/production.mjs": {
-      "memory": 1024,
-      "maxDuration": 30
-    }
   }
 }
