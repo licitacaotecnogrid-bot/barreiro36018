@@ -1,13 +1,33 @@
 import path from "path";
 import { createServer } from "./index";
 import * as express from "express";
+import * as fs from "fs";
 
 const app = createServer();
 const port = process.env.PORT || 3000;
 
 // In production, serve the built SPA files
 const __dirname = import.meta.dirname;
-const distPath = path.join(__dirname, "../spa");
+
+// Resolve SPA path - handles both local dev and Vercel/production
+let distPath: string;
+if (process.env.VERCEL) {
+  // Vercel deployment - spa is in dist/spa relative to root
+  distPath = path.join(__dirname, "../../dist/spa");
+} else {
+  // Local dev - spa is in dist/spa relative to project root
+  distPath = path.join(__dirname, "../dist/spa");
+}
+
+// Ensure the dist/spa folder exists, if not try alternate paths
+if (!fs.existsSync(distPath)) {
+  const altPath = path.join(__dirname, "../spa");
+  if (fs.existsSync(altPath)) {
+    distPath = altPath;
+  } else {
+    console.warn(`⚠️ SPA build directory not found at ${distPath}`);
+  }
+}
 
 // Serve static files
 app.use(express.static(distPath));
@@ -19,11 +39,16 @@ app.get("*", (req, res) => {
     return res.status(404).json({ error: "API endpoint not found" });
   }
 
-  res.sendFile(path.join(distPath, "index.html"));
+  const indexPath = path.join(distPath, "index.html");
+  if (fs.existsSync(indexPath)) {
+    res.sendFile(indexPath);
+  } else {
+    res.status(404).json({ error: "Frontend build not found. Run: npm run build" });
+  }
 });
 
 app.listen(port, () => {
-  console.log(`🚀 Fusion Starter server running on port ${port}`);
+  console.log(`🚀 Server running on port ${port}`);
   console.log(`📱 Frontend: http://localhost:${port}`);
   console.log(`🔧 API: http://localhost:${port}/api`);
 });
