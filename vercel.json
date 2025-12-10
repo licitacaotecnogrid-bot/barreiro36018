@@ -1,21 +1,25 @@
 {
   "version": 2,
-  "buildCommand": "npm run build:client",
-  "outputDirectory": "dist/spa",
+  "buildCommand": "npm run build && npm run build:server",
+  "outputDirectory": ".",
   "env": {
     "DATABASE_URL": "@database_url",
     "NODE_ENV": "production"
   },
-  "rewrites": [
+  "routes": [
     {
-      "source": "/api/(.*)",
-      "destination": "http://localhost:3000/api/$1"
+      "src": "/api/(.*)",
+      "dest": "/server/production.mjs"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/spa/$1"
     }
   ],
   "functions": {
-    "api/**/*.js": {
+    "server/production.mjs": {
       "memory": 1024,
-      "maxDuration": 10
+      "maxDuration": 30
     }
   }
 }
