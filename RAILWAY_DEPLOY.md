@@ -5,6 +5,7 @@ Railway é a forma **mais simples** para hospedar esta aplicação full-stack co
 ## 🚀 Deploy em 3 Passos
 
 ### Passo 1: Preparar Git
+
 ```bash
 git add .
 git commit -m "Pronto para Railway"
@@ -12,6 +13,7 @@ git push origin main
 ```
 
 ### Passo 2: Conectar Railway
+
 1. Acesse [railway.app](https://railway.app)
 2. Clique em "New Project"
 3. Selecione "Deploy from GitHub"
@@ -19,6 +21,7 @@ git push origin main
 5. Aguarde a build (2-3 minutos)
 
 ### Passo 3: Adicionar `DATABASE_URL`
+
 Na tela do Railway:
 
 1. Vá para **Variables**
@@ -34,6 +37,7 @@ Na tela do Railway:
 ## ✅ Pronto!
 
 Após 2-5 minutos, você verá:
+
 - ✅ Build: "Success"
 - ✅ Deploy: "Success"
 - ✅ URL pública (algo como `https://seu-projeto.up.railway.app`)
@@ -49,6 +53,7 @@ Abra a URL no navegador e teste! 🎉
 ## 🔄 Atualizações Futuras
 
 Basta fazer push:
+
 ```bash
 git push origin main
 ```
@@ -64,14 +69,17 @@ Railway faz tudo automaticamente! ✨
 ## 🆘 Troubleshooting
 
 **Build falhou:**
+
 - Verifique os logs em Railway Dashboard → Logs
 - Certifique-se que `pnpm-lock.yaml` está atualizado
 
 **API não funciona (405, 404):**
+
 - Verifique que `DATABASE_URL` está configurada
 - Redeploy manualmente se necessário
 
 **"Cannot find module":**
+
 - Execute localmente: `npm run build`
 - Faça commit de tudo
 - Push para GitHub

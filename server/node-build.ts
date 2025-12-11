@@ -37,7 +37,9 @@ app.get("*", (req, res) => {
   if (fs.existsSync(indexPath)) {
     res.sendFile(indexPath);
   } else {
-    res.status(404).json({ error: "Frontend build not found. Run: npm run build" });
+    res
+      .status(404)
+      .json({ error: "Frontend build not found. Run: npm run build" });
   }
 });
 

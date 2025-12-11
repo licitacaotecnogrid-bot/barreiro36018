@@ -19,9 +19,11 @@ pnpm dev
 ### Deploy Railway + Supabase
 
 **Passo 1:** Configurar Supabase
+
 - [SUPABASE_SETUP_SIMPLE.md](./SUPABASE_SETUP_SIMPLE.md)
 
 **Passo 2:** Deploy no Railway
+
 - [RAILWAY_DEPLOY.md](./RAILWAY_DEPLOY.md)
 
 ## 🏗️ Arquitetura
@@ -56,10 +58,12 @@ pnpm dev
 ## 🗄️ Banco de Dados
 
 ### Desenvolvimento
+
 - Usa **SQLite** (arquivo local `database/dev.db`)
 - Sem setup, funciona offline
 
 ### Produção (Railway)
+
 - Usa **Supabase** (PostgreSQL)
 - Defina `DATABASE_URL` no Railway
 
@@ -110,7 +114,7 @@ pnpm db:seed          # Seed banco com dados
 ✅ Pronto para Railway  
 ✅ Supabase configurado  
 ✅ SQLite para desenvolvimento  
-✅ Deploy automático via GitHub  
+✅ Deploy automático via GitHub
 
 ---
 
