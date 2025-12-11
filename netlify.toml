@@ -1,0 +1,21 @@
+[build]
+  command = "npm run build"
+  functions = "netlify/functions"
+  publish = "dist/spa"
+
+# Environment variables for production
+[build.environment]
+  NODE_ENV = "production"
+
+# Handle SPA routing
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+  conditions = { NOT = [{ path = "/api/*" }, { path = "/styles/*" }, { path = "/assets/*" }] }
+
+# Proxy API requests to backend
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
