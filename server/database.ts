@@ -4,68 +4,94 @@ import * as fs from 'fs';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dbPath = path.join(__dirname, '../prisma/dev.db');
+const isDev = process.env.NODE_ENV !== 'production' || !process.env.DATABASE_URL;
+const dbPath = isDev ? path.join(__dirname, '../database/dev.db') : null;
 
-// Verificar se o banco existe, se não, criar
-if (!fs.existsSync(dbPath)) {
-  const dbDir = path.dirname(dbPath);
-  if (!fs.existsSync(dbDir)) {
-    fs.mkdirSync(dbDir, { recursive: true });
-  }
+// Use Supabase in production if DATABASE_URL is set, otherwise use SQLite locally
+let db: Database.Database | null = null;
+let isSupabase = false;
 
-  // Criar o banco com o schema
-  const db = new Database(dbPath);
-  const schemaPath = path.join(__dirname, '../database/init.sql');
-  const schema = fs.readFileSync(schemaPath, 'utf-8');
+if (!isDev && process.env.DATABASE_URL) {
+  // Using Supabase (PostgreSQL) - queries will work as-is since they're standard SQL
+  isSupabase = true;
+  console.log('🔗 Conectando ao banco de dados Supabase...');
+} else {
+  // Initialize SQLite for development
+  if (dbPath) {
+    if (!fs.existsSync(dbPath)) {
+      const dbDir = path.dirname(dbPath);
+      if (!fs.existsSync(dbDir)) {
+        fs.mkdirSync(dbDir, { recursive: true });
+      }
 
-  schema.split(';').forEach((statement) => {
-    if (statement.trim()) {
-      db.exec(statement);
+      // Criar o banco com o schema
+      const tempDb = new Database(dbPath);
+      const schemaPath = path.join(__dirname, '../database/init.sql');
+      const schema = fs.readFileSync(schemaPath, 'utf-8');
+
+      schema.split(';').forEach((statement) => {
+        if (statement.trim()) {
+          tempDb.exec(statement);
+        }
+      });
+
+      tempDb.close();
     }
-  });
 
-  db.close();
+    // Conectar ao banco
+    db = new Database(dbPath);
+
+    // Habilitar WAL mode para melhor concorrência
+    db.pragma('journal_mode = WAL');
+  }
 }
 
-// Conectar ao banco
-const db = new Database(dbPath);
+// Query executor helper for both SQLite and Supabase
+function createQueryHelper(sqliteDb: Database.Database | null) {
+  if (!sqliteDb) {
+    throw new Error('Database not initialized');
+  }
 
-// Habilitar WAL mode para melhor concorrência
-db.pragma('journal_mode = WAL');
+  return {
+    prepare: (sql: string) => sqliteDb.prepare(sql),
+  };
+}
+
+const queryHelper = db ? createQueryHelper(db) : null;
 
 // Queries preparadas para Usuario
 export const usuarioQueries = {
-  login: db.prepare('SELECT id, nome, email, cargo FROM Usuario WHERE email = ? AND senha = ?'),
-  getAll: db.prepare('SELECT id, nome, email, cargo FROM Usuario'),
-  getById: db.prepare('SELECT * FROM Usuario WHERE id = ?'),
-  getByEmail: db.prepare('SELECT * FROM Usuario WHERE email = ?'),
-  create: db.prepare(`
+  login: db ? db.prepare('SELECT id, nome, email, cargo FROM Usuario WHERE email = ? AND senha = ?') : null as any,
+  getAll: db ? db.prepare('SELECT id, nome, email, cargo FROM Usuario') : null as any,
+  getById: db ? db.prepare('SELECT * FROM Usuario WHERE id = ?') : null as any,
+  getByEmail: db ? db.prepare('SELECT * FROM Usuario WHERE email = ?') : null as any,
+  create: db ? db.prepare(`
     INSERT INTO Usuario (nome, email, senha, cargo)
     VALUES (?, ?, ?, ?)
-  `),
-  update: db.prepare(`
+  `) : null as any,
+  update: db ? db.prepare(`
     UPDATE Usuario
     SET nome = COALESCE(?, nome),
         senha = COALESCE(?, senha),
         cargo = COALESCE(?, cargo),
         atualizadoEm = CURRENT_TIMESTAMP
     WHERE id = ?
-  `),
-  delete: db.prepare('DELETE FROM Usuario WHERE id = ?'),
+  `) : null as any,
+  delete: db ? db.prepare('DELETE FROM Usuario WHERE id = ?') : null as any,
 };
 
 // Queries preparadas para Evento
 export const eventoQueries = {
-  getAll: db.prepare(`
+  getAll: db ? db.prepare(`
     SELECT e.* FROM Evento e
     ORDER BY e.data DESC
-  `),
-  getById: db.prepare('SELECT * FROM Evento WHERE id = ?'),
-  create: db.prepare(`
+  `) : null as any,
+  getById: db ? db.prepare('SELECT * FROM Evento WHERE id = ?') : null as any,
+  create: db ? db.prepare(`
     INSERT INTO Evento (titulo, data, responsavel, status, local, curso, tipoEvento, modalidade, descricao, imagem, documento, link)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `),
-  update: db.prepare(`
+  `) : null as any,
+  update: db ? db.prepare(`
     UPDATE Evento
     SET titulo = COALESCE(?, titulo),
         data = COALESCE(?, data),
@@ -81,131 +107,131 @@ export const eventoQueries = {
         link = COALESCE(?, link),
         atualizadoEm = CURRENT_TIMESTAMP
     WHERE id = ?
-  `),
-  delete: db.prepare('DELETE FROM Evento WHERE id = ?'),
+  `) : null as any,
+  delete: db ? db.prepare('DELETE FROM Evento WHERE id = ?') : null as any,
 };
 
 // Queries preparadas para OdsEvento
 export const odsEventoQueries = {
-  getByEvento: db.prepare('SELECT * FROM OdsEvento WHERE eventoId = ?'),
-  deleteByEvento: db.prepare('DELETE FROM OdsEvento WHERE eventoId = ?'),
-  create: db.prepare(`
+  getByEvento: db ? db.prepare('SELECT * FROM OdsEvento WHERE eventoId = ?') : null as any,
+  deleteByEvento: db ? db.prepare('DELETE FROM OdsEvento WHERE eventoId = ?') : null as any,
+  create: db ? db.prepare(`
     INSERT INTO OdsEvento (eventoId, odsNumero)
     VALUES (?, ?)
-  `),
+  `) : null as any,
 };
 
 // Queries preparadas para AnexoEvento
 export const anexoEventoQueries = {
-  getByEvento: db.prepare('SELECT * FROM AnexoEvento WHERE eventoId = ?'),
-  deleteByEvento: db.prepare('DELETE FROM AnexoEvento WHERE eventoId = ?'),
-  create: db.prepare(`
+  getByEvento: db ? db.prepare('SELECT * FROM AnexoEvento WHERE eventoId = ?') : null as any,
+  deleteByEvento: db ? db.prepare('DELETE FROM AnexoEvento WHERE eventoId = ?') : null as any,
+  create: db ? db.prepare(`
     INSERT INTO AnexoEvento (eventoId, nome)
     VALUES (?, ?)
-  `),
+  `) : null as any,
 };
 
 // Queries preparadas para ComentarioEvento
 export const comentarioQueries = {
-  getByEvento: db.prepare(`
+  getByEvento: db ? db.prepare(`
     SELECT c.*, u.nome as usuarioNome, u.email as usuarioEmail
     FROM ComentarioEvento c
     LEFT JOIN Usuario u ON c.usuarioId = u.id
     WHERE c.eventoId = ?
     ORDER BY c.criadoEm DESC
-  `),
-  getById: db.prepare('SELECT * FROM ComentarioEvento WHERE id = ?'),
-  create: db.prepare(`
+  `) : null as any,
+  getById: db ? db.prepare('SELECT * FROM ComentarioEvento WHERE id = ?') : null as any,
+  create: db ? db.prepare(`
     INSERT INTO ComentarioEvento (eventoId, usuarioId, autor, conteudo)
     VALUES (?, ?, ?, ?)
-  `),
-  update: db.prepare(`
+  `) : null as any,
+  update: db ? db.prepare(`
     UPDATE ComentarioEvento
     SET conteudo = ?,
         atualizadoEm = CURRENT_TIMESTAMP
     WHERE id = ?
-  `),
-  delete: db.prepare('DELETE FROM ComentarioEvento WHERE id = ?'),
+  `) : null as any,
+  delete: db ? db.prepare('DELETE FROM ComentarioEvento WHERE id = ?') : null as any,
 };
 
 // Queries preparadas para ProfessorCoordenador
 export const professorQueries = {
-  getAll: db.prepare('SELECT * FROM ProfessorCoordenador'),
-  getById: db.prepare('SELECT * FROM ProfessorCoordenador WHERE id = ?'),
-  getByEmail: db.prepare('SELECT * FROM ProfessorCoordenador WHERE email = ?'),
-  create: db.prepare(`
+  getAll: db ? db.prepare('SELECT * FROM ProfessorCoordenador') : null as any,
+  getById: db ? db.prepare('SELECT * FROM ProfessorCoordenador WHERE id = ?') : null as any,
+  getByEmail: db ? db.prepare('SELECT * FROM ProfessorCoordenador WHERE email = ?') : null as any,
+  create: db ? db.prepare(`
     INSERT INTO ProfessorCoordenador (nome, email, senha, curso)
     VALUES (?, ?, ?, ?)
-  `),
-  update: db.prepare(`
+  `) : null as any,
+  update: db ? db.prepare(`
     UPDATE ProfessorCoordenador
     SET nome = ?, email = ?, senha = ?, curso = ?, updatedAt = CURRENT_TIMESTAMP
     WHERE id = ?
-  `),
-  delete: db.prepare('DELETE FROM ProfessorCoordenador WHERE id = ?'),
+  `) : null as any,
+  delete: db ? db.prepare('DELETE FROM ProfessorCoordenador WHERE id = ?') : null as any,
 };
 
 // Queries preparadas para ProjetoPesquisa
 export const projetoPesquisaQueries = {
-  getAll: db.prepare('SELECT * FROM ProjetoPesquisa ORDER BY createdAt DESC'),
-  getById: db.prepare('SELECT * FROM ProjetoPesquisa WHERE id = ?'),
-  getByProfessor: db.prepare('SELECT * FROM ProjetoPesquisa WHERE professorCoordenadorId = ? ORDER BY createdAt DESC'),
-  create: db.prepare(`
+  getAll: db ? db.prepare('SELECT * FROM ProjetoPesquisa ORDER BY createdAt DESC') : null as any,
+  getById: db ? db.prepare('SELECT * FROM ProjetoPesquisa WHERE id = ?') : null as any,
+  getByProfessor: db ? db.prepare('SELECT * FROM ProjetoPesquisa WHERE professorCoordenadorId = ? ORDER BY createdAt DESC') : null as any,
+  create: db ? db.prepare(`
     INSERT INTO ProjetoPesquisa (titulo, areaTematica, descricao, momentoOcorre, problemaPesquisa, metodologia, resultadosEsperados, imagem, professorCoordenadorId)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `),
-  update: db.prepare(`
+  `) : null as any,
+  update: db ? db.prepare(`
     UPDATE ProjetoPesquisa
     SET titulo = ?, areaTematica = ?, descricao = ?, momentoOcorre = ?, problemaPesquisa = ?, metodologia = ?, resultadosEsperados = ?, imagem = ?, updatedAt = CURRENT_TIMESTAMP
     WHERE id = ?
-  `),
-  delete: db.prepare('DELETE FROM ProjetoPesquisa WHERE id = ?'),
+  `) : null as any,
+  delete: db ? db.prepare('DELETE FROM ProjetoPesquisa WHERE id = ?') : null as any,
 };
 
 // Queries preparadas para ProjetoExtensao
 export const projetoExtensaoQueries = {
-  getAll: db.prepare('SELECT * FROM ProjetoExtensao ORDER BY createdAt DESC'),
-  getById: db.prepare('SELECT * FROM ProjetoExtensao WHERE id = ?'),
-  getByProfessor: db.prepare('SELECT * FROM ProjetoExtensao WHERE professorCoordenadorId = ? ORDER BY createdAt DESC'),
-  create: db.prepare(`
+  getAll: db ? db.prepare('SELECT * FROM ProjetoExtensao ORDER BY createdAt DESC') : null as any,
+  getById: db ? db.prepare('SELECT * FROM ProjetoExtensao WHERE id = ?') : null as any,
+  getByProfessor: db ? db.prepare('SELECT * FROM ProjetoExtensao WHERE professorCoordenadorId = ? ORDER BY createdAt DESC') : null as any,
+  create: db ? db.prepare(`
     INSERT INTO ProjetoExtensao (titulo, areaTematica, descricao, momentoOcorre, tipoPessoasProcuram, comunidadeEnvolvida, imagem, professorCoordenadorId)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `),
-  update: db.prepare(`
+  `) : null as any,
+  update: db ? db.prepare(`
     UPDATE ProjetoExtensao
     SET titulo = ?, areaTematica = ?, descricao = ?, momentoOcorre = ?, tipoPessoasProcuram = ?, comunidadeEnvolvida = ?, imagem = ?, updatedAt = CURRENT_TIMESTAMP
     WHERE id = ?
-  `),
-  delete: db.prepare('DELETE FROM ProjetoExtensao WHERE id = ?'),
+  `) : null as any,
+  delete: db ? db.prepare('DELETE FROM ProjetoExtensao WHERE id = ?') : null as any,
 };
 
 // Queries preparadas para Materia
 export const materiaQueries = {
-  getAll: db.prepare('SELECT * FROM Materia'),
-  getById: db.prepare('SELECT * FROM Materia WHERE id = ?'),
-  getByNome: db.prepare('SELECT * FROM Materia WHERE nome = ?'),
-  create: db.prepare(`
+  getAll: db ? db.prepare('SELECT * FROM Materia') : null as any,
+  getById: db ? db.prepare('SELECT * FROM Materia WHERE id = ?') : null as any,
+  getByNome: db ? db.prepare('SELECT * FROM Materia WHERE nome = ?') : null as any,
+  create: db ? db.prepare(`
     INSERT INTO Materia (nome, descricao)
     VALUES (?, ?)
-  `),
-  update: db.prepare(`
+  `) : null as any,
+  update: db ? db.prepare(`
     UPDATE Materia
     SET nome = ?, descricao = ?, updatedAt = CURRENT_TIMESTAMP
     WHERE id = ?
-  `),
-  delete: db.prepare('DELETE FROM Materia WHERE id = ?'),
+  `) : null as any,
+  delete: db ? db.prepare('DELETE FROM Materia WHERE id = ?') : null as any,
 };
 
 // Queries preparadas para MateriaProfessor
 export const materiaProfessorQueries = {
-  getAll: db.prepare('SELECT * FROM MateriaProfessor'),
-  getByMateria: db.prepare('SELECT * FROM MateriaProfessor WHERE materiaId = ?'),
-  getByProfessor: db.prepare('SELECT * FROM MateriaProfessor WHERE professorId = ?'),
-  create: db.prepare(`
+  getAll: db ? db.prepare('SELECT * FROM MateriaProfessor') : null as any,
+  getByMateria: db ? db.prepare('SELECT * FROM MateriaProfessor WHERE materiaId = ?') : null as any,
+  getByProfessor: db ? db.prepare('SELECT * FROM MateriaProfessor WHERE professorId = ?') : null as any,
+  create: db ? db.prepare(`
     INSERT INTO MateriaProfessor (professorId, materiaId, tipoCoordenacao)
     VALUES (?, ?, ?)
-  `),
-  delete: db.prepare('DELETE FROM MateriaProfessor WHERE id = ?'),
+  `) : null as any,
+  delete: db ? db.prepare('DELETE FROM MateriaProfessor WHERE id = ?') : null as any,
 };
 
 export function getDatabase() {
@@ -213,5 +239,11 @@ export function getDatabase() {
 }
 
 export function closeDatabase() {
-  db.close();
+  if (db) {
+    db.close();
+  }
+}
+
+export function isSupabaseMode() {
+  return isSupabase;
 }

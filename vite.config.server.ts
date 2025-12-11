@@ -11,7 +11,7 @@ export default defineConfig({
       formats: ["es"],
     },
     outDir: "dist/server",
-    target: "node22",
+    target: "node18",
     ssr: true,
     rollupOptions: {
       external: [
@@ -34,6 +34,10 @@ export default defineConfig({
         "cors",
         "better-sqlite3",
         "dotenv",
+        "@neondatabase/serverless",
+        "zod",
+        "hono",
+        "xlsx",
       ],
       output: {
         format: "es",
