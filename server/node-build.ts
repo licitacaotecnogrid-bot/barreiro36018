@@ -41,25 +41,20 @@ app.get("*", (req, res) => {
   }
 });
 
-// Start server only if not in serverless environment
-if (!process.env.VERCEL) {
-  app.listen(port, () => {
-    console.log(`🚀 Server running on port ${port}`);
-    console.log(`📱 Frontend: http://localhost:${port}`);
-    console.log(`🔧 API: http://localhost:${port}/api`);
-  });
+// Start server
+app.listen(port, () => {
+  console.log(`🚀 Server running on port ${port}`);
+  console.log(`📱 Frontend: http://localhost:${port}`);
+  console.log(`🔧 API: http://localhost:${port}/api`);
+});
 
-  // Graceful shutdown
-  process.on("SIGTERM", () => {
-    console.log("🛑 Received SIGTERM, shutting down gracefully");
-    process.exit(0);
-  });
+// Graceful shutdown
+process.on("SIGTERM", () => {
+  console.log("🛑 Received SIGTERM, shutting down gracefully");
+  process.exit(0);
+});
 
-  process.on("SIGINT", () => {
-    console.log("🛑 Received SIGINT, shutting down gracefully");
-    process.exit(0);
-  });
-}
-
-// Export app for Vercel serverless environment
-export default app;
+process.on("SIGINT", () => {
+  console.log("🛑 Received SIGINT, shutting down gracefully");
+  process.exit(0);
+});
