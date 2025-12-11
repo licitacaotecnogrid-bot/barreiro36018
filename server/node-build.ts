@@ -8,15 +8,10 @@ const app = createServer();
 const port = process.env.PORT || 3000;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Resolve SPA path - handles both local dev and Vercel/production
+// Resolve SPA path - Railway, Netlify, local dev
 let distPath: string;
-if (process.env.VERCEL) {
-  // Vercel deployment - spa is in dist/spa relative to root
-  distPath = path.join(__dirname, "../../dist/spa");
-} else {
-  // Local dev - spa is in dist/spa relative to project root
-  distPath = path.join(__dirname, "../dist/spa");
-}
+// In production, SPA is in dist/spa (same level as dist/server from build)
+distPath = path.join(__dirname, "../spa");
 
 // Ensure the dist/spa folder exists, if not try alternate paths
 if (!fs.existsSync(distPath)) {
